@@ -1,0 +1,76 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  name      String
+  password  String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  forms     Form[]
+}
+
+model Form {
+  id              String         @id @default(cuid())
+  slug            String         @unique
+  title           String
+  description     String?
+  coverImage      String?
+  thankYouMessage String         @default("Thank you for your response!")
+  redirectUrl     String?
+  status          String         @default("active")
+  passwordHash    String?
+  maxResponses    Int?
+  closeDate       DateTime?
+  onePerIp        Boolean        @default(false)
+  onePerEmail     Boolean        @default(false)
+  displayMode     String         @default("all")
+  theme           Json           @default("{}")
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+  userId          String
+  user            User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  fields          FormField[]
+  responses       FormResponse[]
+}
+
+model FormField {
+  id        String          @id @default(cuid())
+  formId    String
+  form      Form            @relation(fields: [formId], references: [id], onDelete: Cascade)
+  type      String
+  label     String
+  required  Boolean         @default(false)
+  position  Int
+  config    Json            @default("{}")
+  createdAt DateTime        @default(now())
+  updatedAt DateTime        @updatedAt
+  values    ResponseValue[]
+}
+
+model FormResponse {
+  id          String          @id @default(cuid())
+  formId      String
+  form        Form            @relation(fields: [formId], references: [id], onDelete: Cascade)
+  submittedAt DateTime        @default(now())
+  ipAddress   String?
+  userAgent   String?
+  duration    Int?
+  values      ResponseValue[]
+}
+
+model ResponseValue {
+  id         String       @id @default(cuid())
+  responseId String
+  response   FormResponse @relation(fields: [responseId], references: [id], onDelete: Cascade)
+  fieldId    String
+  field      FormField    @relation(fields: [fieldId], references: [id], onDelete: Cascade)
+  value      String
+}
